@@ -11,7 +11,7 @@ allowed_commands=["ps aux", "ss -tulpn", "who", "tail -n 50 /var/log/secure"]
 def run_command(command):
   arg=sh.split(command)
 
-  try: 
+  try:
     result=subprocess.run(arg, capture_output=True, text=True, timeout=10)
     if result.returncode == 0:
       return {
@@ -29,7 +29,7 @@ def run_command(command):
             "error": result.stderr,
             "returncode": result.returncode
           }
-  
+
   except subprocess.TimeoutExpired:
     return {
       "command": command,
@@ -46,7 +46,12 @@ def run_command(command):
       "output": "",
       "error": f"Command '{command}' not found.",
       "returncode": None
-    } 
+    }
+
+def calculate_sha256(file_path):
+  with open(file_path, "rb") as f:
+    file_hash=hashlib.sha256(f.read()).hexdigest()
+    return file_hash
 
 def main():
   res=[]
@@ -68,17 +73,12 @@ def main():
 
   manifest_filepath=folderpath / "manifest.json"
 
-  with open(filepath, "rb") as f:
-    file_byte=f.read()
-    file_hash=hashlib.sha256(file_byte).hexdigest()
-
-
   manifest_data={
     "hostname": socket.gethostname(),
     "filename": filepath.name,
     "timestamp": timestamp,
     "size_bytes": filepath.stat().st_size,
-    "sha256": file_hash
+    "sha256": calculate_sha256(filepath)
   }
 
   with open(manifest_filepath, 'w') as f:
